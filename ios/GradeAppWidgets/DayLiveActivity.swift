@@ -15,13 +15,16 @@ struct DayLiveActivity: Widget {
         .widgetURL(URL(string: "gradeapp://app/go/today"))
     } dynamicIsland: { context in
       let s = context.state
+      // Past the bell with no update from the server, the countdown would sit
+      // on 0:00: the island drops it, as the lock screen does.
+      let ticking = s.phase != "done" && !context.isStale
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           Text(s.phase == "done" ? dayDone : s.subject).font(G.font(15, .heavy)).lineLimit(1)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          if s.phase != "done" {
-            Text(timerInterval: Date()...s.boundary, countsDown: true).font(G.font(15, .heavy)).monospacedDigit()
+          if ticking {
+            Text(timerInterval: s.countdown, countsDown: true).font(G.font(15, .heavy)).monospacedDigit()
               .frame(maxWidth: 70, alignment: .trailing)
           }
         }
@@ -31,8 +34,10 @@ struct DayLiveActivity: Widget {
       } compactLeading: {
         Text(s.phase == "done" ? "✓" : String(s.subject.prefix(4))).font(G.font(13, .heavy))
       } compactTrailing: {
-        if s.phase != "done" {
-          Text(timerInterval: Date()...s.boundary, countsDown: true).monospacedDigit().frame(maxWidth: 44)
+        if ticking {
+          Text(timerInterval: s.countdown, countsDown: true).monospacedDigit().frame(maxWidth: 44)
+        } else {
+          Image(systemName: s.phase == "done" ? "checkmark" : "bell.fill")
         }
       } minimal: {
         Image(systemName: s.phase == "lesson" ? "book.fill" : "clock.fill")
@@ -48,6 +53,13 @@ private let dayDone = trs("Уроки закончились", "Сабақтар
 private extension DayActivityAttributes.ContentState {
   /// The next moment the picture changes: the bell or the next lesson.
   var boundary: Date { phase == "lesson" ? end : start }
+
+  /// Now to the boundary. A closed range traps when its bounds are reversed,
+  /// and the boundary is in the past once the bell has rung.
+  var countdown: ClosedRange<Date> {
+    let now = Date()
+    return now...max(now, boundary)
+  }
 
   /// «каб. 204 · дальше Физика в 10:20»
   var line: String {
@@ -101,7 +113,7 @@ private struct DayLockView: View {
         VStack(alignment: .trailing, spacing: 0) {
           Text((state.phase == "lesson" ? trs("до звонка", "қоңырауға дейін", "until the bell") : trs("начнётся через", "басталуға", "starts in")).uppercased())
             .font(G.font(10, .bold)).foregroundStyle(.white.opacity(0.7))
-          Text(timerInterval: Date()...state.boundary, countsDown: true).font(G.font(28, .heavy)).monospacedDigit()
+          Text(timerInterval: state.countdown, countsDown: true).font(G.font(28, .heavy)).monospacedDigit()
             .foregroundStyle(G.toastAction).multilineTextAlignment(.trailing).frame(maxWidth: 110, alignment: .trailing)
           if state.left > 0 {
             Text(trs("осталось уроков: ", "қалған сабақ: ", "lessons left: ") + "\(state.left)").font(G.font(11, .semibold)).foregroundStyle(.white.opacity(0.7))
