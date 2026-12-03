@@ -5664,8 +5664,74 @@ abstract class AppLocalizations {
   /// No description provided for @w6SettingHint.
   ///
   /// In ru, this message translates to:
-  /// **'Текущий урок и время до звонка. Без оценок.'**
+  /// **'Текущий урок и время до звонка. Без оценок и без имени.'**
   String get w6SettingHint;
+
+  /// No description provided for @w6NeedsConsent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нужно согласие родителя: он включает его в своём приложении.'**
+  String get w6NeedsConsent;
+
+  /// No description provided for @w6ShowRoom.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показывать кабинет'**
+  String get w6ShowRoom;
+
+  /// No description provided for @w6IntroTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Учебный день на экране блокировки'**
+  String get w6IntroTitle;
+
+  /// No description provided for @w6IntroBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покажем, какой сейчас урок, сколько до звонка и сколько уроков осталось — на экране блокировки и в Dynamic Island.\n\n• Любой, кто держит твой телефон, увидит название урока и время, даже если он заблокирован.\n• Кабинет по умолчанию не показывается — его можно включить отдельно.\n• Предмет и время уроков передаются через сервис уведомлений Apple (США). Твоё имя не передаётся.\n• Выключить можно в любой момент здесь или в настройках телефона.'**
+  String get w6IntroBody;
+
+  /// No description provided for @w6Enable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Включить'**
+  String get w6Enable;
+
+  /// No description provided for @w6Consent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Учебный день на экране блокировки'**
+  String get w6Consent;
+
+  /// No description provided for @w6ConsentTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Учебный день на экране блокировки'**
+  String get w6ConsentTitle;
+
+  /// No description provided for @w6ConsentBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я, законный представитель ученика, разрешаю приложению GradeApp показывать на экране блокировки телефона моего ребёнка сведения о текущем и следующем уроках (название предмета, время, при включении — кабинет) и передавать эти сведения для доставки через сервис уведомлений Apple Inc. (США). Имя и фамилия ребёнка, оценки и иные данные для этого не передаются. Я понимаю, что содержимое экрана блокировки может быть видно третьим лицам. Согласие можно отозвать в любой момент здесь же.'**
+  String get w6ConsentBody;
+
+  /// No description provided for @w6ConsentGive.
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешаю'**
+  String get w6ConsentGive;
+
+  /// No description provided for @w6ConsentRevokeTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отозвать согласие?'**
+  String get w6ConsentRevokeTitle;
+
+  /// No description provided for @w6ConsentRevokeBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Учебный день сразу исчезнет с экрана блокировки ребёнка.'**
+  String get w6ConsentRevokeBody;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

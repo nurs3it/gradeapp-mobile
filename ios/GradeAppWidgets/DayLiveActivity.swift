@@ -91,8 +91,9 @@ private struct DayLockView: View {
       VStack(alignment: .leading, spacing: 3) {
         Text(title.uppercased()).font(G.font(11, .bold)).foregroundStyle(.white.opacity(0.7))
         if state.phase != "done" {
-          Text(state.subject).font(G.font(20, .heavy)).foregroundStyle(.white).lineLimit(1)
-          Text(state.line).font(G.font(13, .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+          // Redacted on a locked screen where iOS supports it (legal-w6).
+          Text(state.subject).font(G.font(20, .heavy)).foregroundStyle(.white).lineLimit(1).privacySensitive()
+          Text(state.line).font(G.font(13, .semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).privacySensitive()
         }
       }
       Spacer()

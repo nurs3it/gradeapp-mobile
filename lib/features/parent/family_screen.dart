@@ -15,6 +15,7 @@ import 'teachers_screen.dart';
 import '../learner/learner_providers.dart';
 import '../shell/header.dart';
 import 'excuse_sheet.dart';
+import '../platform/day_live_consent.dart';
 import '../common/presence.dart';
 
 /// Parent «Семья» in 1.0 (§4.5): excuse a child, requests with statuses,
@@ -90,6 +91,7 @@ class FamilyScreen extends ConsumerWidget {
               if (current != null) ...[
                 TeachersSection(studentId: current.id),
                 StreaksParentSwitch(studentId: current.id),
+                DayLiveConsentSwitch(child: current),
               ],
               if (children.isNotEmpty) ...[
                 GSectionTitle(title: l.profileChildren),
@@ -217,7 +219,8 @@ class _FamilyEntries extends ConsumerWidget {
             onTap: () => context.push('/chat'),
           ),
           row(GIcons.week, l.p5Title, '/attendance?student=$childId'),
-          if (digest) row(GIcons.summary, l.p6Title, '/week-summary?student=$childId&week=${isoWeekId(DateTime.now())}'),
+          if (digest)
+            row(GIcons.summary, l.p6Title, '/week-summary?student=$childId&week=${isoWeekId(DateTime.now())}'),
           if (billing) row(GIcons.payments, l.p8Title, '/billing'),
           row(GIcons.school, l.p10Events, '/events'),
           row(GIcons.file, l.s14Title, '/study-proof?student=$childId'),

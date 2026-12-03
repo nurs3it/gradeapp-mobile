@@ -153,7 +153,7 @@ enum DayActivityBridge {
     guard create, s.phase != "done", ActivityAuthorizationInfo().areActivitiesEnabled else { return }
     do {
       let activity = try Activity.request(
-        attributes: DayActivityAttributes(studentName: args["name"] as? String ?? ""),
+        attributes: DayActivityAttributes(),
         content: content(s),
         pushType: .token
       )

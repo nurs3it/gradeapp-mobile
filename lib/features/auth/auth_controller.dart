@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/json.dart';
 import '../../core/providers.dart';
 import '../notifications/push.dart';
+import '../platform/day_live.dart';
 import 'user.dart';
 import '../../core/analytics.dart';
 
@@ -70,6 +71,8 @@ class AuthController extends AsyncNotifier<AppUser?> {
 
   Future<void> logout() async {
     await ref.read(pushProvider).unregister();
+    // W6: off the lock screen and the server before the session ends.
+    await DayLive.disable(prefs: ref.read(prefsProvider), signOut: true);
     await ref.read(apiClientProvider).logout();
     await _wipe();
   }
@@ -78,6 +81,7 @@ class AuthController extends AsyncNotifier<AppUser?> {
   /// this phone stops getting the account's pushes.
   Future<void> sessionLost() async {
     await ref.read(pushProvider).unregister(withServer: false);
+    await DayLive.disable(prefs: ref.read(prefsProvider), signOut: true);
     await _wipe();
   }
 

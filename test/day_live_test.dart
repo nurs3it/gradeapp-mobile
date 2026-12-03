@@ -36,7 +36,10 @@ void main() {
     final s = dayLiveState(day, at(9, 30))!;
     expect(s.phase, 'lesson');
     expect(s.subject, 'S2');
-    expect(s.room, '202');
+    expect(s.room, '', reason: 'the room is hidden by default (legal-w6)');
+    expect(dayLiveState(day, at(9, 30), showRoom: true)!.room, '202');
+    expect(dayLiveState(day, at(10, 15))!.room, '');
+    expect(dayLiveState(day, at(10, 15), showRoom: true)!.room, '203');
     expect(s.endsAt, unix(10, 10));
     expect(s.nextSubject, 'S3');
     expect(s.nextStartsAt, unix(10, 20));
@@ -58,7 +61,7 @@ void main() {
     expect(shouldStartDay(day, at(11, 10)), isFalse);
   });
 
-  test('content state keys match the B6 contract', () {
+  test('content state keys match the B6 contract and carry no name', () {
     expect(dayLiveState(day, at(9, 30))!.toJson().keys.toSet(),
         {'phase', 'subject', 'room', 'startsAt', 'endsAt', 'nextSubject', 'nextStartsAt', 'left'});
   });

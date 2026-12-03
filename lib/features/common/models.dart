@@ -401,6 +401,7 @@ class LearnerDay {
     required this.studentName,
     this.className,
     this.photoConsent = false,
+    this.liveActivityConsent = false,
     this.lessons = const [],
     this.attendance = const {},
     this.checkIn,
@@ -414,6 +415,9 @@ class LearnerDay {
   final String studentName;
   final String? className;
   final bool photoConsent;
+
+  /// The parent allowed «Мой учебный день» on the lock screen (W6).
+  final bool liveActivityConsent;
   final List<Lesson> lessons;
 
   /// lesson id → mark.
@@ -431,6 +435,7 @@ class LearnerDay {
       studentName: student.str('full_name'),
       className: student.strOrNull('class_group_name'),
       photoConsent: student.flag('photo_consent'),
+      liveActivityConsent: student.flag('live_activity_consent'),
       lessons: j.list('lessons', Lesson.fromJson)..sort((a, b) => a.start.compareTo(b.start)),
       attendance: {for (final a in j.list('attendance', (a) => a)) a.str('lesson'): AttendanceMark.fromJson(a)},
       checkIn: j['check_in'] is Json ? CheckInStatus.fromJson(j['check_in'] as Json) : null,
@@ -450,10 +455,12 @@ class Child {
     this.className,
     this.avatarUrl,
     this.photoConsent = false,
+    this.liveActivityConsent = false,
   });
 
   final String id;
   final bool photoConsent;
+  final bool liveActivityConsent;
   final String firstName;
   final String fullName;
   final String? className;
@@ -470,6 +477,7 @@ class Child {
       className: j.strOrNull('class_group_name'),
       avatarUrl: u.strOrNull('avatar_url'),
       photoConsent: j.flag('photo_consent'),
+      liveActivityConsent: j.flag('live_activity_consent'),
     );
   }
 }

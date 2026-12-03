@@ -9,7 +9,6 @@ import '../common/events.dart';
 import '../common/lesson_widgets.dart';
 import '../common/models.dart';
 import '../common/now_next.dart';
-import '../auth/auth_controller.dart';
 import '../common/school_providers.dart';
 import '../learner/learner_hero.dart';
 import '../platform/day_live.dart';
@@ -38,10 +37,10 @@ class StudentTodayScreen extends ConsumerWidget {
     // W6: keep the «Мой учебный день» Live Activity in step while open.
     final lessons = day?.value?.lessons;
     if (id != null && lessons != null && ref.watch(mobileFlagsProvider).liveActivityEnabled && DayLive.supported) {
-      final name = ref.read(authProvider).value?.firstName ?? '';
+      final consent = day!.value!.liveActivityConsent;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await DayLive.bind(dio: ref.read(dioProvider), studentId: id, prefs: ref.read(prefsProvider));
-        await DayLive.sync(lessons: lessons, firstName: name, now: DateTime.now());
+        await DayLive.bind(dio: ref.read(dioProvider), studentId: id, prefs: ref.read(prefsProvider), consent: consent);
+        await DayLive.sync(lessons: lessons, consent: consent, now: DateTime.now());
       });
     }
 
@@ -160,7 +159,8 @@ class _Body extends ConsumerWidget {
             CheckInCard(
               status: day.checkIn!,
               state: cardState,
-              dayOver: day.lessons.any((x) => !x.isCancelled) &&
+              dayOver:
+                  day.lessons.any((x) => !x.isCancelled) &&
                   day.lessons.where((x) => !x.isCancelled).every((x) => !now.isBefore(x.endsAt())),
             ),
             const SizedBox(height: 14),

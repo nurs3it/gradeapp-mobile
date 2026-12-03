@@ -51,8 +51,9 @@ class DayLiveState {
 int _unix(DateTime d) => d.millisecondsSinceEpoch ~/ 1000;
 
 /// Today's picture at [now]: the running lesson, the next one (before the
-/// first or in a break), or `done`. Null without lessons.
-DayLiveState? dayLiveState(List<Lesson> lessons, DateTime now) {
+/// first or in a break), or `done`. Null without lessons. The room only with
+/// [showRoom]: hidden by default (legal-w6-live-activity.md).
+DayLiveState? dayLiveState(List<Lesson> lessons, DateTime now, {bool showRoom = false}) {
   final active = lessons.where((l) => !l.isCancelled).toList()..sort((a, b) => a.startsAt().compareTo(b.startsAt()));
   if (active.isEmpty) return null;
   final left = active.where((l) => l.endsAt().isAfter(now)).length;
@@ -62,7 +63,7 @@ DayLiveState? dayLiveState(List<Lesson> lessons, DateTime now) {
     return DayLiveState(
       phase: 'lesson',
       subject: current.subject,
-      room: current.room ?? '',
+      room: showRoom ? current.room ?? '' : '',
       startsAt: _unix(current.startsAt()),
       endsAt: _unix(current.endsAt()),
       nextSubject: next?.subject ?? '',
@@ -87,7 +88,7 @@ DayLiveState? dayLiveState(List<Lesson> lessons, DateTime now) {
   return DayLiveState(
     phase: identical(next, active.first) ? 'before' : 'break',
     subject: next.subject,
-    room: next.room ?? '',
+    room: showRoom ? next.room ?? '' : '',
     startsAt: _unix(next.startsAt()),
     endsAt: _unix(next.endsAt()),
     nextSubject: after?.subject ?? '',
@@ -108,6 +109,12 @@ bool shouldStartDay(List<Lesson> lessons, DateTime now) {
 abstract final class DayLive {
   static const _ch = MethodChannel('kz.gradeapp/live');
   static const prefKey = 'day_live_on';
+
+  /// The room is hidden on the lock screen unless the student shows it
+  /// (legal-w6-live-activity.md); the server then sends no room to Apple.
+  static const roomKey = 'day_live_room';
+
+  /// `[{token, kind, activity_id}]` registered from this phone (v1: bare strings).
   static const _tokensKey = 'day_live_tokens';
 
   static Dio? _dio;
@@ -120,13 +127,21 @@ abstract final class DayLive {
   /// Off until the student turns it on.
   static Future<bool> enabled(JsonCache prefs) async => await prefs.read(prefKey) == true;
 
+  static Future<bool> showRoom(JsonCache prefs) async => await prefs.read(roomKey) == true;
+
   /// Binds the token callbacks for the signed-in student and asks iOS for
-  /// the push-to-start token and server-started activities.
-  static Future<void> bind({required Dio dio, required String studentId, required JsonCache prefs}) async {
+  /// the push-to-start token and server-started activities. Nothing happens
+  /// without the parent's consent (`live_activity_consent`).
+  static Future<void> bind({
+    required Dio dio,
+    required String studentId,
+    required JsonCache prefs,
+    required bool consent,
+  }) async {
     _dio = dio;
     _studentId = studentId;
     _prefs = prefs;
-    if (!supported || !await enabled(prefs)) return;
+    if (!supported || !consent || !await enabled(prefs)) return;
     if (!_bound) {
       _bound = true;
       _ch.setMethodCallHandler(_onNative);
@@ -134,14 +149,19 @@ abstract final class DayLive {
     await _native('dayObserve', const {});
   }
 
-  /// Keeps the activity in step with today while the app is open.
-  static Future<void> sync({required List<Lesson> lessons, required String firstName, required DateTime now}) async {
+  /// Keeps the activity in step with today while the app is open. A revoked
+  /// consent ends it at once.
+  static Future<void> sync({required List<Lesson> lessons, required bool consent, required DateTime now}) async {
     final prefs = _prefs;
     if (!supported || prefs == null || !await enabled(prefs)) return;
-    final s = dayLiveState(lessons, now);
+    if (!consent) {
+      await _native('dayEnd', const {});
+      return;
+    }
+    final s = dayLiveState(lessons, now, showRoom: await showRoom(prefs));
     if (s == null) return;
     final create = shouldStartDay(lessons, now);
-    await _native(create ? 'dayStart' : 'dayUpdate', {'name': firstName, 'state': s.toJson()});
+    await _native(create ? 'dayStart' : 'dayUpdate', {'state': s.toJson()});
   }
 
   static Future<void> setEnabled(bool on, {required JsonCache prefs}) async {
@@ -150,20 +170,54 @@ abstract final class DayLive {
     if (on) {
       final dio = _dio;
       final id = _studentId;
-      if (dio != null && id != null) await bind(dio: dio, studentId: id, prefs: prefs);
+      if (dio != null && id != null) await bind(dio: dio, studentId: id, prefs: prefs, consent: true);
       return;
     }
+    await disable(prefs: prefs);
+  }
+
+  /// Shows or hides the room; tokens already on the server are re-sent with
+  /// the new choice.
+  static Future<void> setShowRoom(bool on, {required JsonCache prefs}) async {
+    await prefs.write(roomKey, on);
+    _prefs = prefs;
+    for (final t in await _tokens(prefs)) {
+      final kind = t['kind'];
+      if (kind != null) await _register(kind, t['token']!, t['activity_id']);
+    }
+  }
+
+  /// Sign-out, a switched-off feature or a withdrawn consent: the activity
+  /// leaves the lock screen and every token of this account is dropped on
+  /// the server, so the next person with the phone sees nothing.
+  static Future<void> disable({required JsonCache prefs, bool signOut = false}) async {
     await _native('dayEnd', const {});
-    final tokens = ((await prefs.read(_tokensKey)) as List<dynamic>? ?? const []).whereType<String>();
-    for (final t in tokens) {
+    final dio = _dio;
+    if (dio != null) {
       try {
-        await _dio?.delete<void>('/push/live-activity/', data: {'token': t});
-      } catch (_) {
-        // The server drops dead tokens itself (410 from APNs).
+        await dio.delete<void>('/push/live-activity/', data: const <String, Object?>{});
+        await prefs.write(_tokensKey, const <Object?>[]);
+      } catch (e) {
+        // Kept: the next disable retries; the server also drops tokens
+        // without consent or with the school flag off.
+        debugPrint('day live disable: $e');
       }
     }
-    await prefs.write(_tokensKey, <String>[]);
+    if (signOut) {
+      await prefs.write(prefKey, null);
+      await prefs.write(roomKey, null);
+      _dio = null;
+      _studentId = null;
+    }
   }
+
+  static Future<List<Map<String, String?>>> _tokens(JsonCache prefs) async => [
+    for (final e in (await prefs.read(_tokensKey)) as List<dynamic>? ?? const [])
+      if (e is String)
+        {'token': e, 'kind': null, 'activity_id': null}
+      else if (e is Map && e['token'] is String)
+        {'token': e['token'] as String, 'kind': e['kind'] as String?, 'activity_id': e['activity_id'] as String?},
+  ];
 
   static Future<dynamic> _onNative(MethodCall call) async {
     final args = (call.arguments as Map<dynamic, dynamic>?) ?? const {};
@@ -187,10 +241,19 @@ abstract final class DayLive {
     try {
       await dio.post<void>(
         '/push/live-activity/',
-        data: {'student': id, 'kind': kind, 'token': token, 'activity_id': ?activityId},
+        data: {
+          'student': id,
+          'kind': kind,
+          'token': token,
+          'activity_id': ?activityId,
+          'show_room': await showRoom(prefs),
+        },
       );
-      final tokens = {...((await prefs.read(_tokensKey)) as List<dynamic>? ?? const []).whereType<String>(), token};
-      await prefs.write(_tokensKey, tokens.toList());
+      final tokens = [
+        ...(await _tokens(prefs)).where((t) => t['token'] != token),
+        {'token': token, 'kind': kind, 'activity_id': activityId},
+      ];
+      await prefs.write(_tokensKey, tokens);
     } catch (e) {
       debugPrint('day live token: $e');
     }

@@ -528,7 +528,9 @@ class _AppLockRow extends ConsumerWidget {
   }
 }
 
-/// W6: opt-in «Мой учебный день» on the lock screen (iOS).
+/// W6: opt-in «Мой учебный день» on the lock screen (iOS). Locked until the
+/// parent consents; the first switch-on explains what goes where; the room
+/// is a separate choice, off by default (legal-w6-live-activity.md).
 class _DayLiveRow extends ConsumerStatefulWidget {
   const _DayLiveRow();
 
@@ -538,32 +540,85 @@ class _DayLiveRow extends ConsumerStatefulWidget {
 
 class _DayLiveRowState extends ConsumerState<_DayLiveRow> {
   bool? _on;
+  bool _room = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(DayLive.enabled(ref.read(prefsProvider)).then((v) => mounted ? setState(() => _on = v) : null));
+    final prefs = ref.read(prefsProvider);
+    unawaited(() async {
+      final on = await DayLive.enabled(prefs);
+      final room = await DayLive.showRoom(prefs);
+      if (mounted) {
+        setState(() {
+          _on = on;
+          _room = room;
+        });
+      }
+    }());
   }
 
   Future<void> _toggle(bool want) async {
+    final l = context.l10n;
+    if (want) {
+      final ok = await confirmSheet(
+        context,
+        title: l.w6IntroTitle,
+        message: l.w6IntroBody,
+        confirm: l.w6Enable,
+        cancel: l.cancel,
+      );
+      if (!ok || !mounted) return;
+    }
     GHaptics.selection();
     setState(() => _on = want);
     await DayLive.setEnabled(want, prefs: ref.read(prefsProvider));
+  }
+
+  Future<void> _toggleRoom(bool want) async {
+    GHaptics.selection();
+    setState(() => _room = want);
+    await DayLive.setShowRoom(want, prefs: ref.read(prefsProvider));
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final c = context.c;
-    final on = _on ?? false;
-    return GRow(
-      minHeight: GSpace.rowCompact,
-      leading: GIcon(GIcons.clock, size: 20, color: c.ink2),
-      title: Text(l.w6Setting),
-      subtitle: Text(l.w6SettingHint),
-      subtitleMaxLines: 2,
-      trailing: Switch.adaptive(value: on, activeTrackColor: GColors.brand, onChanged: (v) => unawaited(_toggle(v))),
-      onTap: () => unawaited(_toggle(!on)),
+    final id = ref.watch(myStudentIdProvider);
+    final consent =
+        id != null &&
+        (ref.watch(learnerDayProvider((studentId: id, date: isoDate(ref.now)))).value?.liveActivityConsent ?? false);
+    final on = consent && (_on ?? false);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GRow(
+          minHeight: GSpace.rowCompact,
+          leading: GIcon(GIcons.clock, size: 20, color: c.ink2),
+          title: Text(l.w6Setting),
+          subtitle: Text(consent ? l.w6SettingHint : l.w6NeedsConsent),
+          subtitleMaxLines: 2,
+          trailing: Switch.adaptive(
+            value: on,
+            activeTrackColor: GColors.brand,
+            onChanged: consent ? (v) => unawaited(_toggle(v)) : null,
+          ),
+          onTap: consent ? () => unawaited(_toggle(!on)) : null,
+        ),
+        if (on)
+          GRow(
+            minHeight: GSpace.rowCompact,
+            leading: const SizedBox(width: 20),
+            title: Text(l.w6ShowRoom),
+            trailing: Switch.adaptive(
+              value: _room,
+              activeTrackColor: GColors.brand,
+              onChanged: (v) => unawaited(_toggleRoom(v)),
+            ),
+            onTap: () => unawaited(_toggleRoom(!_room)),
+          ),
+      ],
     );
   }
 }

@@ -3316,5 +3316,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get w6Setting => 'School day on the lock screen';
 
   @override
-  String get w6SettingHint => 'The current lesson and time to the bell. No grades.';
+  String get w6SettingHint => 'The current lesson and time to the bell. No grades, no name.';
+
+  @override
+  String get w6NeedsConsent => 'A parent\'s consent is needed: they turn it on in their app.';
+
+  @override
+  String get w6ShowRoom => 'Show the room';
+
+  @override
+  String get w6IntroTitle => 'School day on the lock screen';
+
+  @override
+  String get w6IntroBody =>
+      'We\'ll show the current lesson, the time to the bell and how many lessons are left — on the lock screen and in the Dynamic Island.\n\n• Anyone holding your phone will see the lesson and the time, even when it\'s locked.\n• The room is hidden by default — you can turn it on separately.\n• Lesson names and times go through Apple\'s notification service (USA). Your name doesn\'t.\n• Turn it off any time here or in the phone\'s settings.';
+
+  @override
+  String get w6Enable => 'Turn on';
+
+  @override
+  String get w6Consent => 'School day on the lock screen';
+
+  @override
+  String get w6ConsentTitle => 'School day on the lock screen';
+
+  @override
+  String get w6ConsentBody =>
+      'As the student\'s legal guardian, I allow GradeApp to show on my child\'s lock screen the current and next lessons (subject, time and, if turned on, the room) and to send these details for delivery through the notification service of Apple Inc. (USA). My child\'s name, grades and other data are not sent. I understand that the lock screen may be seen by others. I can withdraw this consent here at any time.';
+
+  @override
+  String get w6ConsentGive => 'I allow';
+
+  @override
+  String get w6ConsentRevokeTitle => 'Withdraw consent?';
+
+  @override
+  String get w6ConsentRevokeBody => 'The school day leaves your child\'s lock screen at once.';
 }
