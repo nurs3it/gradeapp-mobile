@@ -57,15 +57,21 @@ struct LessonProvider: TimelineProvider {
     let t = fits
       ? [start, start.addingTimeInterval(45 * 60), start.addingTimeInterval(55 * 60), start.addingTimeInterval(100 * 60)].map(hm.string)
       : ["23:00", "23:45", "23:50", "23:59"]
+    // In the phone's language, like the real widget (the app writes its own labels).
     let json = """
-      {"v":1,"role":"student","who":"","lang":"ru","generatedAt":"\(ISO8601DateFormatter().string(from: Date()))",
-       "generatedLabel":"08:00","labels":{"next":"Следующий урок","nextShort":"Дальше","now":"Сейчас","updated":"Обновлено 08:00",
-       "roomFmt":"каб. %s","minFmt":"%s мин","homework":"ДЗ на завтра","startsIn":"Начнётся через","endsIn":"До конца",
-       "stale":"Откройте приложение, чтобы обновить","noMore":"Сегодня уроков больше нет","tomorrow":"Завтра",
-       "noHomework":"На завтра ничего не задано","signedOut":"Войдите в GradeApp","day":"День"},
+      {"v":1,"role":"student","who":"","lang":"\(trs("ru", "kk", "en"))","generatedAt":"\(ISO8601DateFormatter().string(from: Date()))",
+       "generatedLabel":"08:00","labels":{"next":"\(trs("Следующий урок", "Келесі сабақ", "Next lesson"))","nextShort":"\(trs("Дальше", "Келесі", "Next"))",
+       "now":"\(trs("Сейчас", "Қазір", "Now"))","updated":"\(trs("Обновлено 08:00", "Жаңартылды 08:00", "Updated 08:00"))",
+       "roomFmt":"\(trs("каб. %s", "%s каб.", "room %s"))","minFmt":"%s \(trs("мин", "мин", "min"))",
+       "homework":"\(trs("ДЗ на завтра", "Ертеңгі үй тапсырмасы", "Homework for tomorrow"))",
+       "startsIn":"\(trs("Начнётся через", "Басталуына", "Starts in"))","endsIn":"\(trs("До конца", "Аяқталуына", "Ends in"))",
+       "stale":"\(trs("Откройте приложение, чтобы обновить", "Жаңарту үшін қолданбаны ашыңыз", "Open the app to refresh"))",
+       "noMore":"\(trs("Сегодня уроков больше нет", "Бүгін сабақ қалмады", "No more lessons today"))","tomorrow":"\(trs("Завтра", "Ертең", "Tomorrow"))",
+       "noHomework":"\(trs("На завтра ничего не задано", "Ертеңге тапсырма жоқ", "Nothing due tomorrow"))",
+       "signedOut":"\(trs("Войдите в GradeApp", "GradeApp-қа кіріңіз", "Sign in to GradeApp"))","day":"\(trs("День", "Күн", "Day"))"},
        "days":[{"date":"\(today)","lessons":[
-        {"id":"1","subject":"Алгебра","start":"\(t[0])","end":"\(t[1])","room":"312","cls":"","ci":0},
-        {"id":"2","subject":"Физика","start":"\(t[2])","end":"\(t[3])","room":"204","cls":"","ci":5}]}],
+        {"id":"1","subject":"\(trs("Алгебра", "Алгебра", "Algebra"))","start":"\(t[0])","end":"\(t[1])","room":"312","cls":"","ci":0},
+        {"id":"2","subject":"\(trs("Физика", "Физика", "Physics"))","start":"\(t[2])","end":"\(t[3])","room":"204","cls":"","ci":5}]}],
        "homework":{"date":"","minutes":45,"items":[]}}
       """
     return try? JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))

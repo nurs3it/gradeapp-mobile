@@ -56,13 +56,16 @@ struct ChildProvider: TimelineProvider {
 
   /// The gallery preview.
   static let sample: Snapshot? = {
+    // In the phone's language, like the real widget (the app writes its own labels).
     let json = """
-      {"v":2,"role":"parent","who":"Дана","lang":"ru","generatedAt":"\(ISO8601DateFormatter().string(from: Date()))",
-       "generatedLabel":"08:00","labels":{"updated":"Обновлено 08:00","stale":"Откройте приложение, чтобы обновить",
-       "signedOut":"Войдите в GradeApp"},
+      {"v":2,"role":"parent","who":"\(trs("Дана", "Дана", "Dana"))","lang":"\(trs("ru", "kk", "en"))","generatedAt":"\(ISO8601DateFormatter().string(from: Date()))",
+       "generatedLabel":"08:00","labels":{"updated":"\(trs("Обновлено 08:00", "Жаңартылды 08:00", "Updated 08:00"))",
+       "stale":"\(trs("Откройте приложение, чтобы обновить", "Жаңарту үшін қолданбаны ашыңыз", "Open the app to refresh"))",
+       "signedOut":"\(trs("Войдите в GradeApp", "GradeApp-қа кіріңіз", "Sign in to GradeApp"))"},
        "days":[],"homework":{"date":"","minutes":0,"items":[]},
-       "children":[{"id":"1","name":"Дана","cls":"3А","kind":"in","text":"В школе с 07:52","since":"07:52",
-                    "newGrades":2,"gradesText":"2 новые оценки"}]}
+       "children":[{"id":"1","name":"\(trs("Дана", "Дана", "Dana"))","cls":"\(trs("3А", "3А", "3A"))","kind":"in",
+                    "text":"\(trs("В школе с 07:52", "07:52-ден бері мектепте", "At school since 07:52"))","since":"07:52",
+                    "newGrades":2,"gradesText":"\(trs("2 новые оценки", "2 жаңа баға", "2 new grades"))"}]}
       """
     return try? JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))
   }()
