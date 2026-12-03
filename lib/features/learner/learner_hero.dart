@@ -44,11 +44,13 @@ class LearnerHero extends StatelessWidget {
     final on88 = on.withValues(alpha: 0.88);
 
     if (quiet && focus != null) {
+      // A running lesson is «now», and its minutes count down to the bell.
+      final running = s.phase == DayPhase.lesson;
       final text = [
-        '${l.heroNext.toUpperCase()} · ${hm(focus.start)}',
+        '${(running ? l.heroNow : l.heroNext).toUpperCase()} · ${hm(focus.start)}',
         focus.subject,
         if (focus.room != null) l.room(focus.room!),
-        l.inMinutes(s.minutes),
+        running ? '${l.minutesShort(s.minutes)} ${l.heroUntilBell}' : l.inMinutes(s.minutes),
       ];
       return GCard(
         onTap: onTapLesson == null ? null : () => onTapLesson!(focus),
