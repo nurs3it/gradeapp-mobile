@@ -129,9 +129,9 @@ class Outbox {
   /// Fires once per newly refused item (for the haptic and the indicator pulse).
   final rejectedEvents = StreamController<OutboxItem>.broadcast();
 
-  static Future<Outbox> open() async {
-    final dir = await getApplicationSupportDirectory();
-    final file = File('${dir.path}/outbox.json');
+  /// [file] is for tests; the app keeps the queue in its support directory.
+  static Future<Outbox> open({File? file}) async {
+    file ??= File('${(await getApplicationSupportDirectory()).path}/outbox.json');
     final items = <OutboxItem>[];
     final rejected = <OutboxItem>[];
     DateTime? last;

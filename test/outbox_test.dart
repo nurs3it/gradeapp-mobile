@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gradeapp/core/offline/outbox.dart';
@@ -111,6 +114,47 @@ void main() {
     expect(back.reason, RejectReason.sochLock);
     expect(back.detail, 'СОЧ');
     expect(back.isRejected, isTrue);
+  });
+
+  test('restart with a non-empty queue: order, refusals and the next flush survive', () async {
+    final dir = await Directory.systemTemp.createTemp('outbox');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/outbox.json');
+
+    // Offline lesson: three marks queued, one refused by the server.
+    final first = await Outbox.open(file: file);
+    first.attach(fakeDio({'/attendance/mark/L0': (409, 'soch_lock')}, []));
+    await first.add(mark('L0', 'z', 'absent'));
+    await first.add(mark('L1', 'a', 'absent'));
+    await first.add(mark('L1', 'b', 'present'));
+    await first.add(mark('L2', 'c', 'late'));
+    await first.flush();
+    expect(first.rejected.single.key, 'att:L0:z');
+    expect(first.pending.map((i) => i.key), ['att:L1:a', 'att:L1:b', 'att:L2:c']);
+
+    // The app is killed and opened again, now online.
+    final calls = <String>[];
+    final second = await Outbox.open(file: file);
+    expect(second.pending.map((i) => i.key), ['att:L1:a', 'att:L1:b', 'att:L2:c']);
+    expect(second.rejected.single.reason, RejectReason.sochLock);
+    second.attach(
+      fakeDio({'/attendance/mark/L1': (200, null), '/attendance/mark/L2': (200, null)}, calls),
+    );
+    await second.flush();
+    expect(calls, ['/attendance/mark/L1', '/attendance/mark/L1', '/attendance/mark/L2']);
+    expect(second.pending, isEmpty);
+    expect(second.rejected, hasLength(1), reason: 'a refusal waits for the teacher, not for a restart');
+    expect((await Outbox.open(file: file)).pending, isEmpty);
+  });
+
+  test('a v1 queue file (bare list) still loads; a corrupt one starts clean', () async {
+    final dir = await Directory.systemTemp.createTemp('outbox');
+    addTearDown(() => dir.delete(recursive: true));
+    final v1 = File('${dir.path}/v1.json')..writeAsStringSync(jsonEncode([mark('L1', 'a', 'absent').toJson()]));
+    expect((await Outbox.open(file: v1)).pending.single.key, 'att:L1:a');
+
+    final bad = File('${dir.path}/bad.json')..writeAsStringSync('{"items": [');
+    expect((await Outbox.open(file: bad)).state.isEmpty, isTrue);
   });
 
   test('the lesson overlay marks refused students', () {
