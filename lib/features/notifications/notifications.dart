@@ -11,6 +11,7 @@ import '../../ui/ui.dart';
 import '../auth/auth_controller.dart';
 import '../auth/user.dart';
 import '../common/pulse.dart';
+import '../teacher/my_class_providers.dart';
 
 class NotificationTarget {
   const NotificationTarget({required this.kind, required this.id, required this.available});
@@ -143,8 +144,10 @@ IconData notificationIcon(String type) => switch (type.split('.').first) {
   _ => GIcons.bell,
 };
 
-/// Where a notification leads (spec §4.3) for the active role.
-String? notificationRoute(AppNotification n, AppRole role) {
+/// Where a notification leads (spec §4.3) for the active role. A homeroom
+/// teacher decides absence requests in «Мой класс» (T8), so an excuse opens
+/// there; other teachers land on the inbox, which links to the web.
+String? notificationRoute(AppNotification n, AppRole role, {bool homeroom = false}) {
   // Stage 3: the summary opens on the week the push names; a consent request
   // lands on the parent's «Сегодня», where the consent card is.
   if (n.type == 'digest.weekly' && role != AppRole.teacher) {
@@ -171,7 +174,7 @@ String? notificationRoute(AppNotification n, AppRole role) {
     ('lesson', AppRole.parent) => '/p/week',
     ('checkin' || 'attendance', AppRole.parent) => '/p/today',
     ('excuse' || 'invoice', AppRole.parent) => '/p/family',
-    ('excuse', AppRole.teacher) => '/t/inbox',
+    ('excuse', AppRole.teacher) => homeroom ? '/t/class' : '/t/inbox',
     ('conversation', _) when id.isNotEmpty => '/chat/$id',
     _ => null,
   };
@@ -194,7 +197,7 @@ Future<void> openNotification(BuildContext context, WidgetRef ref, AppNotificati
     return;
   }
   final role = ref.read(activeRoleProvider);
-  final route = role == null ? null : notificationRoute(n, role);
+  final route = role == null ? null : notificationRoute(n, role, homeroom: ref.read(hasHomeroomProvider));
   if (route == null || !context.mounted) return;
   if (route.startsWith('/lesson/') ||
       route.startsWith('/week-summary') ||

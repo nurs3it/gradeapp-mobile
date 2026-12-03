@@ -24,6 +24,13 @@ void main() {
     );
   });
 
+  test('an absence request opens «Мой класс» for a homeroom teacher, the inbox otherwise', () {
+    final n = notificationFromPush({'type': 'excuse.pending', 'target_kind': 'excuse', 'target_id': 'e1'});
+    expect(notificationRoute(n, AppRole.teacher, homeroom: true), '/t/class');
+    expect(notificationRoute(n, AppRole.teacher), '/t/inbox');
+    expect(notificationRoute(n, AppRole.parent, homeroom: true), '/p/family');
+  });
+
   test('channels match backend preference groups', () {
     // backend users/notification_prefs.py GROUPS + the fallback channel
     expect(PushGroup.values.map((g) => g.name), [
