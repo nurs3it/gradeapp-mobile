@@ -213,11 +213,8 @@ final conversationsProvider = StreamProvider<List<Conversation>>(
 
 /// Opens (or finds) the direct chat with [userId]; returns its id. The server
 /// answers 200 with the existing chat of the same two people.
-Future<String> openDirectChat(Ref ref, String userId) async {
-  final res = await ref
-      .read(dioProvider)
-      .post<Json>('/chat/conversations/', data: {'type': 'direct', 'member_ids': [userId]});
-  ref.invalidate(conversationsProvider);
+Future<String> openDirectChat(Dio dio, String userId) async {
+  final res = await dio.post<Json>('/chat/conversations/', data: {'type': 'direct', 'member_ids': [userId]});
   return res.data!.str('id');
 }
 

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/env.dart';
+import '../../core/providers.dart';
 import '../../l10n/l10n.dart';
 import '../../ui/ui.dart';
 import '../auth/auth_controller.dart';
@@ -145,17 +146,17 @@ Future<void> showNewChat(BuildContext context, WidgetRef ref) async {
 
 /// Opens (creating if needed) the direct chat with [userId].
 Future<void> openChatWith(BuildContext context, WidgetRef ref, String userId) async {
+  // No provider in between: an autoDispose one had no listener while the POST
+  // ran, got disposed, and the open failed although the chat was created.
   try {
-    final id = await ref.read(_openDirectProvider(userId).future);
-    if (context.mounted) unawaited(context.push('/chat/$id'));
+    final id = await openDirectChat(ref.read(dioProvider), userId);
+    if (!context.mounted) return;
+    ref.invalidate(conversationsProvider);
+    unawaited(context.push('/chat/$id'));
   } catch (_) {
     if (context.mounted) GToast.show(context, context.l10n.chatOpenFailed, icon: GIcons.error);
-  } finally {
-    ref.invalidate(_openDirectProvider(userId));
   }
 }
-
-final _openDirectProvider = FutureProvider.autoDispose.family<String, String>((ref, userId) => openDirectChat(ref, userId));
 
 class _PeoplePicker extends ConsumerStatefulWidget {
   const _PeoplePicker();
